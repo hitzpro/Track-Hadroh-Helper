@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <rect width="512" height="512" rx="112" fill="#0B0D12"/>
+  <rect x="28" y="28" width="456" height="456" rx="92" stroke="#1E2433" stroke-width="8"/>
+  <!-- Falling beat track lines -->
+  <line x1="176" y1="96" x2="176" y2="332" stroke="#2A3244" stroke-width="10" stroke-linecap="round"/>
+  <line x1="256" y1="96" x2="256" y2="332" stroke="#2A3244" stroke-width="10" stroke-linecap="round"/>
+  <line x1="336" y1="96" x2="336" y2="332" stroke="#2A3244" stroke-width="10" stroke-linecap="round"/>
+  <!-- Target strike line -->
+  <line x1="108" y1="352" x2="404" y2="352" stroke="#F59E0B" stroke-width="12" stroke-linecap="round"/>
+  <!-- Beat dots -->
+  <circle cx="176" cy="176" r="24" fill="#E2E8F0"/>
+  <circle cx="256" cy="248" r="26" fill="#F59E0B"/>
+  <circle cx="336" cy="144" r="22" fill="#94A3B8"/>
+  <!-- Active strike dot on target line -->
+  <circle cx="256" cy="352" r="34" fill="#F59E0B"/>
+  <circle cx="256" cy="352" r="14" fill="#0B0D12"/>
+</svg>

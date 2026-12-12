@@ -1,0 +1,6 @@
+{
+  "name": "Beat Karaoke Instrumen",
+  "description": "Aplikasi web PWA untuk membuat dan memainkan karaoke ketukan alat musik secara visual, sinkron, dan offline.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
