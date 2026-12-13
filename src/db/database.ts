@@ -184,6 +184,20 @@ export async function deleteCombo(comboId: string): Promise<void> {
   await db.combos.delete(comboId);
 }
 
+export interface SoloTracksBackup {
+  version: 1;
+  kind: 'tracks';
+  exportedAt: number;
+  tracks: Track[];
+}
+
+export interface CombosBackup {
+  version: 1;
+  kind: 'combos';
+  exportedAt: number;
+  combos: Combo[];
+}
+
 export async function exportBackupData(): Promise<BackupPayload> {
   const [tracks, combos, settings] = await Promise.all([
     db.tracks.toArray(),
@@ -198,6 +212,125 @@ export async function exportBackupData(): Promise<BackupPayload> {
     combos,
     settings: settingsWithoutId,
   };
+}
+
+export async function exportSoloTracksBackup(): Promise<SoloTracksBackup> {
+  const tracks = await db.tracks.toArray();
+  return {
+    version: 1,
+    kind: 'tracks',
+    exportedAt: Date.now(),
+    tracks,
+  };
+}
+
+export async function exportCombosBackup(): Promise<CombosBackup> {
+  const [rawCombos, rawTracks] = await Promise.all([
+    db.combos.toArray(),
+    db.tracks.toArray(),
+  ]);
+  const trackMap = new Map(rawTracks.map((t) => [t.id, t]));
+
+  // Ensure legacy combos referencing solo trackIds carry embedded lane data when exported standalone
+  const combos: Combo[] = rawCombos.map((combo) => ({
+    ...combo,
+    lanes: combo.lanes.map((lane) => {
+      if (Array.isArray(lane.beats) && typeof lane.durationMs === 'number') {
+        return lane;
+      }
+      const resolved = resolveComboLaneTrack(lane, trackMap);
+      if (!resolved) return lane;
+      return {
+        ...lane,
+        name: resolved.name,
+        durationMs: resolved.durationMs,
+        startMs: resolved.startMs,
+        endMs: resolved.endMs,
+        loopStartMs: resolved.loopStartMs,
+        labelStyle: resolved.labelStyle,
+        beats: resolved.beats,
+      };
+    }),
+  }));
+
+  return {
+    version: 1,
+    kind: 'combos',
+    exportedAt: Date.now(),
+    combos,
+  };
+}
+
+export async function importSoloTracksBackup(rawText: string): Promise<number> {
+  const parsed = JSON.parse(rawText) as {
+    kind?: string;
+    tracks?: unknown;
+  };
+  if (!parsed || typeof parsed !== 'object') {
+    throw new Error('Format file tidak valid.');
+  }
+  if (parsed.kind === 'combos' && !Array.isArray(parsed.tracks)) {
+    throw new Error(
+      'File ini khusus data Gabungan. Gunakan Impor di menu Gabungan.'
+    );
+  }
+  if (!Array.isArray(parsed.tracks)) {
+    throw new Error('File tidak berisi data Track solo.');
+  }
+
+  const validTracks: Track[] = parsed.tracks.filter(
+    (t): t is Track =>
+      Boolean(
+        t &&
+          typeof t === 'object' &&
+          typeof (t as Track).id === 'string' &&
+          typeof (t as Track).name === 'string' &&
+          Array.isArray((t as Track).beats)
+      )
+  );
+
+  if (validTracks.length === 0) {
+    throw new Error('Tidak ada data Track solo yang valid di file ini.');
+  }
+
+  await db.tracks.bulkPut(validTracks);
+  return validTracks.length;
+}
+
+export async function importCombosBackup(rawText: string): Promise<number> {
+  const parsed = JSON.parse(rawText) as {
+    kind?: string;
+    combos?: unknown;
+  };
+  if (!parsed || typeof parsed !== 'object') {
+    throw new Error('Format file tidak valid.');
+  }
+  if (parsed.kind === 'tracks' && !Array.isArray(parsed.combos)) {
+    throw new Error(
+      'File ini khusus data Track solo. Gunakan Impor di menu Track.'
+    );
+  }
+  if (!Array.isArray(parsed.combos)) {
+    throw new Error('File tidak berisi data Gabungan.');
+  }
+
+  const validCombos: Combo[] = parsed.combos.filter(
+    (c): c is Combo =>
+      Boolean(
+        c &&
+          typeof c === 'object' &&
+          typeof (c as Combo).id === 'string' &&
+          typeof (c as Combo).name === 'string' &&
+          Array.isArray((c as Combo).lanes)
+      )
+  );
+
+  if (validCombos.length === 0) {
+    throw new Error('Tidak ada data Gabungan yang valid di file ini.');
+  }
+
+  await db.combos.bulkPut(validCombos);
+  return validCombos.length;
 }
 
 export async function importBackupData(rawText: string): Promise<{
